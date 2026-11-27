@@ -1,0 +1,45 @@
+# ---------- Build output ----------
+target/
+*.class
+*.jar
+*.war
+
+# ---------- Secrets (never commit these) ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+keys/
+
+# ---------- IDEs ----------
+# IntelliJ
+.idea/
+*.iml
+*.iws
+out/
+
+# VS Code
+.vscode/
+
+# Eclipse / STS
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+bin/
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+
+# ---------- Logs and temp ----------
+*.log
+logs/
+*.tmp
+
+# ---------- Docker local data ----------
+infra/data/
