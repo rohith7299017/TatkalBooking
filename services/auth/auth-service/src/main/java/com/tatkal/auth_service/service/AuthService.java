@@ -1,14 +1,10 @@
 package com.tatkal.auth_service.service;
 
 import java.util.Locale;
-
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.ResponseStatus;
-
 import com.tatkal.auth_service.dto.LoginRequestDTO;
 import com.tatkal.auth_service.dto.LoginResponseDTO;
 import com.tatkal.auth_service.dto.RegisterRequestDTO;
@@ -16,6 +12,9 @@ import com.tatkal.auth_service.dto.RegisterResponseDTO;
 import com.tatkal.auth_service.entity.Role;
 import com.tatkal.auth_service.entity.User;
 import com.tatkal.auth_service.repositories.UserRepository;
+import com.tatkal.auth_service.exception.InvalidPasswordException;
+import com.tatkal.auth_service.exception.MissingRecordException;
+import com.tatkal.auth_service.exception.ResourceDuplicationException;
 
 @Service 
 public class AuthService {
@@ -28,11 +27,11 @@ public class AuthService {
     }
 
     @Transactional 
-    public RegisterResponseDTO register(RegisterRequestDTO requestDTO) throws EmailAlreadyExistsException{
+    public RegisterResponseDTO register(RegisterRequestDTO requestDTO){
         String normalizedEmail = requestDTO.email().trim().toLowerCase(Locale.ROOT);
         
         if(userRepository.existsByEmail(normalizedEmail)){
-            throw new EmailAlreadyExistsException(normalizedEmail);
+            throw new ResourceDuplicationException("email already exists");
         }
         User user = new User();
         user.setName(requestDTO.name());
@@ -40,6 +39,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(requestDTO.password()));
         user.setPhone(requestDTO.phone());
         user.setRole(Role.PASSENGER);
+        user.setEnabled(true);
 
         try{
             User savedUser = userRepository.saveAndFlush(user);
@@ -51,33 +51,19 @@ public class AuthService {
             );
         }
         catch(DataIntegrityViolationException  e){
-            throw new EmailAlreadyExistsException(normalizedEmail);
+            throw new ResourceDuplicationException("email already exists");
         }
     }
 
 
-    public LoginResponseDTO login(LoginRequestDTO requestDTO) throws InvalidPasswordException{
-        if(!passwordEncoder.matches(requestDTO.password(), userRepository.findByEmail(requestDTO.email()).getPasswordHash())){
+    public LoginResponseDTO login(LoginRequestDTO requestDTO){
+        String normalizedEmail = requestDTO.email().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(normalizedEmail).orElseThrow(() -> new MissingRecordException("email doesn't exists"));
+        if(!passwordEncoder.matches(requestDTO.password(),user.getPasswordHash()) && user.isEnabled()){
             throw new InvalidPasswordException();
         }
-
         return new LoginResponseDTO();
     }
 }
 
-
-
-@ResponseStatus(HttpStatus.CONFLICT)
-class EmailAlreadyExistsException extends Exception{
-    public EmailAlreadyExistsException(String message){
-        super("email already exists" + message);
-    }
-}
-
-@ResponseStatus(HttpStatus.CONFLICT)
-class InvalidPasswordException extends Exception{
-    public InvalidPasswordException(){
-        super("Wrong Password");
-    }
-}
 
