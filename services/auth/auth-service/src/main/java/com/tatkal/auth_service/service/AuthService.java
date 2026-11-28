@@ -12,7 +12,7 @@ import com.tatkal.auth_service.dto.RegisterResponseDTO;
 import com.tatkal.auth_service.entity.Role;
 import com.tatkal.auth_service.entity.User;
 import com.tatkal.auth_service.exception.EmailAlreadyExistsException;
-import com.tatkal.auth_service.exception.InvalidPasswordException;
+import com.tatkal.auth_service.exception.InvalidCredentialsException;
 import com.tatkal.auth_service.repository.UserRepository;
 
 @Service 
@@ -55,11 +55,11 @@ public class AuthService {
     }
 
 
-    public LoginResponseDTO login(LoginRequestDTO requestDTO) throws InvalidPasswordException{
+    public LoginResponseDTO login(LoginRequestDTO requestDTO) throws InvalidCredentialsException{
         String normalizedEmail = requestDTO.email().trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmail(normalizedEmail).orElseThrow(() -> new InvalidPasswordException());
+        User user = userRepository.findByEmail(normalizedEmail).orElseThrow(() -> new InvalidCredentialsException());
         if(passwordEncoder.matches(requestDTO.password(),user.getPasswordHash()) == false || user.isEnabled() == false){
-            throw new InvalidPasswordException();
+            throw new InvalidCredentialsException();
         }
         return new LoginResponseDTO();
     }
