@@ -1,4 +1,4 @@
-package com.tatkal.auth_service.repositories;
+package com.tatkal.auth_service.repository;
 
 import java.util.Optional;
 

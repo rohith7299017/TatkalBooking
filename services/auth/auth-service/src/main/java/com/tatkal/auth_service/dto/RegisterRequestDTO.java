@@ -17,7 +17,7 @@ public record RegisterRequestDTO(
     @Pattern(regexp="^(\\+91)?[6-9]\\d{9}", message = "phone number must be 10 digits with an optional +91")
     String phone,
 
-    @NotBlank(message = "password is required")
+    @Pattern (regexp = "^(?=.*[A-Za-z])(?=.*\\d).{8,}$", message = "password must be atleast 8 chars long with atleast one alphabet and digit")
     String password
 ) {
 

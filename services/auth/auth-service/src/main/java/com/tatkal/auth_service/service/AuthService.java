@@ -11,10 +11,9 @@ import com.tatkal.auth_service.dto.RegisterRequestDTO;
 import com.tatkal.auth_service.dto.RegisterResponseDTO;
 import com.tatkal.auth_service.entity.Role;
 import com.tatkal.auth_service.entity.User;
-import com.tatkal.auth_service.repositories.UserRepository;
+import com.tatkal.auth_service.exception.EmailAlreadyExistsException;
 import com.tatkal.auth_service.exception.InvalidPasswordException;
-import com.tatkal.auth_service.exception.MissingRecordException;
-import com.tatkal.auth_service.exception.ResourceDuplicationException;
+import com.tatkal.auth_service.repository.UserRepository;
 
 @Service 
 public class AuthService {
@@ -31,7 +30,7 @@ public class AuthService {
         String normalizedEmail = requestDTO.email().trim().toLowerCase(Locale.ROOT);
         
         if(userRepository.existsByEmail(normalizedEmail)){
-            throw new ResourceDuplicationException("email already exists");
+            throw new EmailAlreadyExistsException("email already exists");
         }
         User user = new User();
         user.setName(requestDTO.name());
@@ -51,15 +50,15 @@ public class AuthService {
             );
         }
         catch(DataIntegrityViolationException  e){
-            throw new ResourceDuplicationException("email already exists");
+            throw new EmailAlreadyExistsException("email already exists");
         }
     }
 
 
-    public LoginResponseDTO login(LoginRequestDTO requestDTO){
+    public LoginResponseDTO login(LoginRequestDTO requestDTO) throws InvalidPasswordException{
         String normalizedEmail = requestDTO.email().trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmail(normalizedEmail).orElseThrow(() -> new MissingRecordException("email doesn't exists"));
-        if(!passwordEncoder.matches(requestDTO.password(),user.getPasswordHash()) && user.isEnabled()){
+        User user = userRepository.findByEmail(normalizedEmail).orElseThrow(() -> new InvalidPasswordException());
+        if(passwordEncoder.matches(requestDTO.password(),user.getPasswordHash()) == false || user.isEnabled() == false){
             throw new InvalidPasswordException();
         }
         return new LoginResponseDTO();

@@ -5,14 +5,14 @@ import org.springframework.http.HttpStatus;
 
 
 @ResponseStatus(HttpStatus.CONFLICT)
-public class ResourceDuplicationException extends RuntimeException{
-    private static final String ERROR_CODE = "RESOURCE_ALREADY_EXISTS";
+public class EmailAlreadyExistsException extends RuntimeException{
+    private static final String ERROR_CODE = "AUTH_EMAIL_EXISTS";
 
     public String getErrorCode() {
         return ERROR_CODE;
     }
 
-    public ResourceDuplicationException(String message){
+    public EmailAlreadyExistsException(String message){
         super(message);
     }
 
