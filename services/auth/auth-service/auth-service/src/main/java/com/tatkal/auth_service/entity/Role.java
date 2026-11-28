@@ -1,4 +1,4 @@
-package com.tatkal.auth_service.entities;
+package com.tatkal.auth_service.entity;
 
 public enum Role {
     PASSENGER,
