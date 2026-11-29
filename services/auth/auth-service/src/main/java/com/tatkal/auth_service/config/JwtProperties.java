@@ -8,7 +8,8 @@ public record JwtProperties(
     Resource privateKey,
     Resource publicKey,
     String issuer,
-    Long accessTokenTtlSeconds
+    Long accessTokenTtlSeconds,
+    Long refreshTokenTtlSeconds
 ) {
     
 }

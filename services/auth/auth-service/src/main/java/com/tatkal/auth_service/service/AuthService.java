@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.tatkal.auth_service.dto.LoginRequestDTO;
 import com.tatkal.auth_service.dto.LoginResponseDTO;
+import com.tatkal.auth_service.dto.RefreshTokenRequestDTO;
 import com.tatkal.auth_service.dto.RegisterRequestDTO;
 import com.tatkal.auth_service.dto.RegisterResponseDTO;
 import com.tatkal.auth_service.entity.Role;
@@ -22,11 +23,17 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService){
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
-    }
+    private final RefreshTokenService refreshTokenService;
+        
+    public AuthService(UserRepository userRepository,
+                           PasswordEncoder passwordEncoder,
+                           JwtService jwtService,
+                           RefreshTokenService refreshTokenService) {
+            this.userRepository = userRepository;
+            this.passwordEncoder = passwordEncoder;
+            this.jwtService = jwtService;
+            this.refreshTokenService = refreshTokenService;
+        }
 
     @Transactional 
     public RegisterResponseDTO register(RegisterRequestDTO requestDTO){
@@ -56,21 +63,36 @@ public class AuthService {
             throw new EmailAlreadyExistsException("email already exists");
         }
     }
-
-
-    public LoginResponseDTO login(LoginRequestDTO requestDTO) throws InvalidCredentialsException{
+    
+    public LoginResponseDTO login(LoginRequestDTO requestDTO) {
         String normalizedEmail = requestDTO.email().trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmail(normalizedEmail).orElseThrow(() -> new InvalidCredentialsException());
-        if(passwordEncoder.matches(requestDTO.password(),user.getPasswordHash()) == false || user.isEnabled() == false){
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(InvalidCredentialsException::new);
+        if (passwordEncoder.matches(requestDTO.password(), user.getPasswordHash()) == false || user.isEnabled() == false) {
             throw new InvalidCredentialsException();
         }
-        String accessToken = jwtService.generateAccessToken(user);
+        return buildTokenResponse(user, refreshTokenService.create(user));
+    }
+    
+    // @Transactional so that if building the new access token fails, the old
+    // refresh token is NOT left revoked with no replacement reaching the client.
+    @Transactional
+    public LoginResponseDTO refresh(RefreshTokenRequestDTO requestDTO) {
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(requestDTO.refreshToken());
+        return buildTokenResponse(rotation.user(), rotation.refreshToken());
+    }
+    
+    public void logout(RefreshTokenRequestDTO requestDTO) {
+        refreshTokenService.revoke(requestDTO.refreshToken());
+    }
+    
+    // One place builds the token response, so login and refresh can never diverge.
+    private LoginResponseDTO buildTokenResponse(User user, String rawRefreshToken) {
         return new LoginResponseDTO(
-            accessToken,
-            null,
-            "Bearer",
-            jwtService.getAccessTokenTtlSeconds()
-        );
+                jwtService.generateAccessToken(user),
+                rawRefreshToken,
+                "Bearer",
+                jwtService.getAccessTokenTtlSeconds());
     }
 }
 
