@@ -10,7 +10,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.converter.RsaKeyConverters;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.KeyUse;
@@ -26,7 +31,8 @@ public class JwtConfig {
         RSAPrivateKey privateKey;
         RSAPublicKey publicKey;
 
-        // PKCS#8 private key ("BEGIN PRIVATE KEY") and X.509 public key ("BEGIN PUBLIC KEY")
+        // PKCS#8 private key ("BEGIN PRIVATE KEY") and X.509 public key ("BEGIN PUBLIC
+        // KEY")
         try (InputStream in = props.privateKey().getInputStream()) {
             privateKey = RsaKeyConverters.pkcs8().convert(in);
         }
@@ -49,7 +55,8 @@ public class JwtConfig {
                 .build();
     }
 
-    // Signs JWTs. Spring picks the key by matching the kid and algorithm in the header.
+    // Signs JWTs. Spring picks the key by matching the kid and algorithm in the
+    // header.
     @Bean
     public JwtEncoder jwtEncoder(RSAKey rsaKey) {
         JWKSource<SecurityContext> jwkSource = new ImmutableJWKSet<>(new JWKSet(rsaKey));
@@ -57,7 +64,19 @@ public class JwtConfig {
     }
 
     @Bean
-    public Clock clock(){
+    public JwtDecoder jwtDecoder(RSAKey rsaKey, JwtProperties props) throws JOSEException {
+        RSAPublicKey publicKey = rsaKey.toRSAPublicKey();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
+
+        // Default validators check the signature timing (exp/nbf); the issuer validator
+        // additionally rejects any token whose "iss" is not tatkal-auth.
+        OAuth2TokenValidator<Jwt> validator = JwtValidators.createDefaultWithIssuer(props.issuer());
+        decoder.setJwtValidator(validator);
+        return decoder;
+    }
+
+    @Bean
+    public Clock clock() {
         return Clock.systemUTC();
     }
 }

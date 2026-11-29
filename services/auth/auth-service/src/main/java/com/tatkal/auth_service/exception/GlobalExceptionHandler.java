@@ -10,6 +10,7 @@ import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -74,6 +75,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleRefreshTokenInvalid(RefreshTokenInvalidException ex,
             HttpServletRequest request) {
         return build(HttpStatus.UNAUTHORIZED, ex.getErrorCode(), ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                "You do not have permission to access this resource", request, List.of());
+    }
+
+    @ExceptionHandler(InvalidTokenException.class)
+    public ResponseEntity<ApiError> handleInvalidToken(InvalidTokenException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNAUTHORIZED, "TOKEN_INVALID", ex.getMessage(), request, List.of());
     }
 
     private ResponseEntity<ApiError> build(HttpStatus status, String code, String message,
