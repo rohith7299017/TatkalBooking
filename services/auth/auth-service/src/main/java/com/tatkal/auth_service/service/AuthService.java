@@ -14,15 +14,18 @@ import com.tatkal.auth_service.entity.User;
 import com.tatkal.auth_service.exception.EmailAlreadyExistsException;
 import com.tatkal.auth_service.exception.InvalidCredentialsException;
 import com.tatkal.auth_service.repository.UserRepository;
+import com.tatkal.auth_service.security.JwtService;
 
 @Service 
 public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public AuthService(UserRepository ur, PasswordEncoder pe){
-        this.userRepository = ur;
-        this.passwordEncoder = pe;
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService){
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @Transactional 
@@ -61,7 +64,13 @@ public class AuthService {
         if(passwordEncoder.matches(requestDTO.password(),user.getPasswordHash()) == false || user.isEnabled() == false){
             throw new InvalidCredentialsException();
         }
-        return new LoginResponseDTO();
+        String accessToken = jwtService.generateAccessToken(user);
+        return new LoginResponseDTO(
+            accessToken,
+            null,
+            "Bearer",
+            jwtService.getAccessTokenTtlSeconds()
+        );
     }
 }
 
