@@ -47,7 +47,14 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.EntityExchangeResult;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.interfaces.RSAPublicKey;
 
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyUse;
+import com.nimbusds.jose.jwk.RSAKey;
 import com.sun.net.httpserver.HttpServer;
 
 import reactor.core.publisher.Mono;
@@ -82,13 +89,17 @@ class RateLimitingIntegrationTest {
         if (mockBackendServer != null) {
             return;
         }
-        jwksJson = Files.readString(Path.of("testkeys/.well-known/jwks.json"));
-        String pem = Files.readString(Path.of("testkeys/private.pem"))
-                .replace("-----BEGIN PRIVATE KEY-----", "")
-                .replace("-----END PRIVATE KEY-----", "")
-                .replaceAll("\\s", "");
-        byte[] keyBytes = Base64.getDecoder().decode(pem);
-        rsaPrivateKey = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(keyBytes));
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair keyPair = generator.generateKeyPair();
+        rsaPrivateKey = keyPair.getPrivate();
+        
+        RSAKey publicJwk = new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
+                .keyID("test-key-1")
+                .keyUse(KeyUse.SIGNATURE)
+                .algorithm(JWSAlgorithm.RS256)
+                .build();
+        jwksJson = new JWKSet(publicJwk).toString();
 
         mockBackendServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         mockBackendServer.createContext("/.well-known/jwks.json", exchange -> {
