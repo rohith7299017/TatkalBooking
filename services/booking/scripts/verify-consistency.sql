@@ -1,0 +1,2 @@
+-- Consistency verification queries for booking_db.
+-- Populated as schema migrations are added in Milestone 2+.

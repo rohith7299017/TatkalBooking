@@ -1,0 +1,2 @@
+# Flyway migrations for booking_db are added starting in Milestone 2:
+# V1__bookings.sql, V2__payments.sql, V3__notifications.sql, V4__outbox_and_shared.sql

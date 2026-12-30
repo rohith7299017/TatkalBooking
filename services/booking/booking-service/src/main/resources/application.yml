@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: booking-service
+
+  # Enable Java 21 virtual threads for blocking JDBC and RestClient calls.
+  threads:
+    virtual:
+      enabled: true
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/booking_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${MYSQL_USER:}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Schema is managed strictly by Flyway migrations, never by Hibernate.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  jackson:
+    time-zone: UTC
+
+server:
+  port: ${SERVER_PORT:8083}
+  error:
+    # Do not leak stack traces or internal details via Spring's default error attributes.
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{correlationId:-}] [%thread] %logger{36} - %msg%n"
+
+app:
+  inventory:
+    base-url: ${INVENTORY_SERVICE_URL:http://localhost:8082}
+    internal-api-key: ${INTERNAL_API_KEY:}
+    connect-timeout: 1s
+    read-timeout: 2s
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+  booking:
+    admission-token-enabled: ${ADMISSION_TOKEN_ENABLED:true}
+    hold-min-remaining-seconds: ${BOOKING_HOLD_MIN_REMAINING_SECONDS:30}
+    cancellation-charge-inr: ${BOOKING_CANCELLATION_CHARGE_INR:10}
